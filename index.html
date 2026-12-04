@@ -390,6 +390,9 @@ var SHOW_MONTHLY_CHART = false; // "Приходи и разходи по мес
 var SHOW_CASH_CHART = false;    // (виж по-горе)
 var SHOW_YEARLY = false;        // "Годишен отчет"
 var FULL_VIEW_ROLE = '';        // ролята в ДОСТЪП (колона I), която вижда и скритите секции. Празно = скрито за всички (18.10.2026). За да ги вижда Касиер: 'Касиер'.
+// (04.12.2026, Мишо) „Месечен отчет“ — ВРЕМЕННО само за Касиер/Домоуправител (isAdmin), докато се изчистят
+// бележките на Евелина. Собствениците не виждат нищо на негово място. За да го виждат всички: true.
+var MONTHLY_REPORT_FOR_ALL = false;
 
 // Секция "Поддръжка — Сигнали за повреди" — ВРЕМЕННО скрита за ВСИЧКИ, вкл. Касиер/Домоуправител (както във Вход Б). За връщане: true.
 var SHOW_SIGNALS = false;
@@ -1296,7 +1299,8 @@ function render(d){
     + '<div class="section"><div class="section-label">Прозрачност</div><div class="section-title">Топ длъжници</div>'
       + '<div class="chart-card" id="debtorsCard"></div></div>'
     // (04.12.2026, Мишо) Ред: Месечен отчет → Бюджет → Годишен отчет. Месечният отчет замества „Разходи по отчети“.
-    + (d.monthlyReport ? monthlySectionHtml_(d)
+    // Месечният отчет — само за админ, докато MONTHLY_REPORT_FOR_ALL = false; при стар бекенд (без monthlyReport) — както досега.
+    + (d.monthlyReport ? ((MONTHLY_REPORT_FOR_ALL || d.isAdmin) ? monthlySectionHtml_(d) : '')
        : '<div class="section"><div class="section-label">Дневник</div><div class="section-title">Разходи по отчети</div><div class="report-list">' + journalHtml + '</div></div>')
     + '<div class="section"><div class="section-label">Финанси</div><div class="section-title">Бюджет на Сутерен</div>' + budgetHtml
       + ((SHOW_MONTHLY_CHART || SHOW_CASH_CHART || fullView) ? '<div class="section-title" style="margin-top:26px">Приходи и разходи по месеци</div>'
