@@ -488,6 +488,17 @@ function monthNameLong_(key){
   var name = names[Number(parts[1]) - 1];
   return name ? (name + ' ' + parts[0]) : String(key);
 }
+// (10.12.2026, като Вход А/Б) За реда под "Дължимо": "октомври 2025 – декември 2026" / "октомври – декември 2026" / "декември 2026".
+function nextMonthKey_(key){
+  var p = String(key).split('-'), dt = new Date(Number(p[0]), Number(p[1]), 1);
+  return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+}
+function periodText_(fromKey, toKey){
+  if (!fromKey || !toKey) return '';
+  if (fromKey === toKey) return monthNameLong_(fromKey);
+  var a = monthNameLong_(fromKey), sameYear = fromKey.split('-')[0] === toKey.split('-')[0];
+  return (sameYear ? a.split(' ')[0] : a) + ' – ' + monthNameLong_(toKey);
+}
 function groupJournal_(entries){
   var groups = []; var byKey = {};
   (entries || []).forEach(function(j){
@@ -568,19 +579,19 @@ function drawAdminChart(d){
   }
   if (window.__adminChart) { window.__adminChart.destroy(); window.__adminChart = null; }
   if (!list.length) {
-    box.innerHTML = '<div class="chart-note" style="padding:30px 0">Няма обекти със задължения за текущото тримесечие. 🎉</div>';
+    box.innerHTML = '<div class="chart-note" style="padding:30px 0">Няма обекти със задължения. 🎉</div>';
     return;
   }
+  // (10.12.2026) Без думата "тримесечие": легендата е "До декември 2026".
   var qp = d.quarterPeriods || {};
-  var curTxt = qp.current ? quarterLabel_(qp.current.startKey, qp.current.endKey) : 'текущо тримесечие';
-  var nextTxt = qp.next ? quarterLabel_(qp.next.startKey, qp.next.endKey) : 'следващо тримесечие';
+  var curTxt = qp.current ? 'До ' + monthNameLong_(qp.current.endKey) : 'Дължимо';
   box.innerHTML = '<canvas id="allDebtorsChart"></canvas>';
   box.style.height = Math.max(300, 34 * list.length + 40) + 'px';
   var ctx = document.getElementById('allDebtorsChart').getContext('2d');
   var maxVal = Math.max.apply(null, list.map(function(x){ return x.due + x.rest; }));
   // Само текущото тримесечие (27.10.2026): „следв.“ / следващото тримесечие вече не се показват в графиката.
   var sets = [
-    { label: 'Тримесечие ' + curTxt, color: '#d97706', get: function(x){ return x.due + x.rest; } }
+    { label: curTxt, color: '#d97706', get: function(x){ return x.due + x.rest; } }
   ];
   // Етикет: дължимо + колко е платено досега (на тесен екран — съкратено).
   var narrowAdm = box.clientWidth < 480;
@@ -1028,7 +1039,7 @@ function render(d){
     dueCardHtml = '<div class="budget-card budget-due">'
       + '<div class="b-label">Дължимо</div><div class="b-val due">' + fmt(to.amount) + '</div>'
       + twoLines_('ФРО', fmt(to.fro || 0), 'ФУП', fmt(to.fup || 0))
-      + '<div class="b-note">' + escapeHtml('до края на тримесечието (' + monthLabel(to.curEndKey) + ')') + '</div>'
+      + '<div class="b-note">' + escapeHtml('до края на ' + monthNameLong_(to.curEndKey)) + '</div>'
       + '</div>';
   }
   // Прогноза за следващата календарна година (22.11.2026, като Вход А/Б): водещото число е резултатът за ФУП (+ наем)
@@ -1127,12 +1138,19 @@ function render(d){
   // Една сума в картата на обекта (по искане на домоуправителя, 17.11.2026): дължимо до края на ТЕКУЩОТО тримесечие
   // (логиката е в бекенда — quarterObligation_). Ако текущото тримесечие е платено — „Всичко платено“ (сумата за следващото
   // тримесечие не се показва тук; появява се като дължима, щом започне). Без d.quarter (напр. админ профил) — старата сума.
+  // (10.12.2026, по молба на Евелина) Надписът е само "Дължимо" — без думата "тримесечие" (хората разбираха 110 € като
+  // сума само за Окт – Дек). Отдолу е реалният неплатен период: от месеца след "Платено до" до края на текущото
+  // тримесечие ("за октомври 2025 – декември 2026"). Без "Платено до" — от първия месец с такса (chargeFrom, бекенд v1.18);
+  // при по-стар бекенд — само "до декември 2026". Сумата е същата.
   var dueShown = due, dueLabel = 'Дължимо към момента', dueMetaPrefix = '';
   if (d.quarter && d.quarter.startKey) {
     var qd = d.quarter, qcur = (d.quarterPeriods && d.quarterPeriods.current) || (!qd.isNext ? { startKey: qd.startKey, endKey: qd.endKey } : null);
     dueShown = (qd.covered || qd.isNext) ? 0 : (Number(qd.amount) || 0);
-    dueLabel = 'Дължимо до края на тримесечието';
-    dueMetaPrefix = qcur ? quarterLabel_(qcur.startKey, qcur.endKey) + ' · ' : '';
+    dueLabel = 'Дължимо';
+    if (dueShown > 0.005 && qcur) {
+      var dueFrom = d.paidThrough ? nextMonthKey_(d.paidThrough) : (d.chargeFrom || null);
+      dueMetaPrefix = (dueFrom && dueFrom <= qcur.endKey ? 'за ' + periodText_(dueFrom, qcur.endKey) : 'до ' + monthNameLong_(qcur.endKey)) + ' · ';
+    }
   }
 
   var s = d.stats || {};
@@ -1144,7 +1162,7 @@ function render(d){
   var statStripHtml = '<div class="stat-strip">'
     + '<div class="stat-chip' + (pqNum === 0 ? ' warn' : '') + '">'
       + '<div class="stat-num">' + pqNum + ' <span style="font-size:13px;color:var(--muted);font-weight:500">от ' + (s.totalUnits||0) + '</span></div>'
-      + '<div class="stat-label">' + (hasPq ? 'платили изцяло тримесечието' + (curQ ? ' ' + escapeHtml(quarterLabel_(curQ.startKey, curQ.endKey)) : '') : 'платени такси този месец') + '</div>'
+      + '<div class="stat-label">' + (hasPq ? 'платили изцяло' + (curQ ? ' до ' + escapeHtml(monthNameLong_(curQ.endKey)) : '') : 'платени такси този месец') + '</div>'
       + '</div>'
     + '<div class="stat-chip' + (s.debtorsCount > 0 ? ' warn' : '') + '">'
       + '<div class="stat-num">' + (s.debtorsCount||0) + ' <span style="font-size:13px;color:var(--muted);font-weight:500">от ' + (s.totalUnits||0) + '</span></div>'
@@ -1289,7 +1307,7 @@ function render(d){
     + statStripHtml
     + runwayHtml
     + ((SHOW_QUARTER_VIEW_ALL || d.isAdmin) ? '<button class="admin-toggle" id="adminToggleBtn" onclick="toggleAdmin()" aria-expanded="false">'
-        + '<span>📊 Задължения по тримесечия — всички обекти</span>'
+        + '<span>📊 Задължения — всички обекти</span>'
         + '<span class="toggle-hint" id="adminToggleHint">Натисни, за да отвориш ▾</span></button>' : '')
     + '<div id="adminView" class="hidden"><div id="printSection">'
       + '<div class="print-date" id="printDate"></div>'
@@ -1350,7 +1368,7 @@ function drawCharts(d){
         + '</div>';
     }).join('') + '</div>'
       + (d.debtorsChart[0] && d.debtorsChart[0].quarter != null && d.quarterPeriods && d.quarterPeriods.current
-          ? '<div class="debtor-bar-footnote">' + escapeHtml('Сума до края на тримесечието (' + monthLabel(d.quarterPeriods.current.endKey) + ')') + '</div>' : '');
+          ? '<div class="debtor-bar-footnote">' + escapeHtml('Сума до края на ' + monthNameLong_(d.quarterPeriods.current.endKey)) + '</div>' : '');
     debtorsCard.innerHTML = barsHtml;
   } else {
     debtorsCard.innerHTML = '<div class="chart-note">Няма обекти със задължения. 🎉</div>';
