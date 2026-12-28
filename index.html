@@ -105,7 +105,7 @@ function loadCharts_(){
   .unit-card .due-amt{font-family:'Lora',serif;font-size:30px;font-weight:700;white-space:nowrap;line-height:1;flex:0 0 auto}
   .due-amt.zero{color:var(--green)} .due-amt.owe{color:var(--red)}
   .updated-badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#47517f;background:#f1f4fa;border:1px solid var(--border);border-radius:20px;padding:5px 10px 5px 8px;white-space:nowrap}
-  .eyebrow-row .badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+  .eyebrow-row .badges{display:flex;flex-wrap:wrap;gap:6px}
   .paid-badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;border-radius:20px;padding:5px 10px;white-space:nowrap;color:#1c6b3a;background:#e8f6ee;border:1px solid rgba(34,160,90,.35)}
   .paid-badge.behind{color:#8a5205;background:var(--amber-tint);border-color:rgba(217,119,6,.35)}
   .updated-badge .dot{width:6px;height:6px;border-radius:99px;background:var(--green);flex:0 0 auto}
@@ -229,7 +229,7 @@ function loadCharts_(){
   }
 
   .admin-toggle .toggle-hint{font-size:11.5px;font-weight:600;opacity:.85;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px}
-  .admin-toggle{flex-direction:column;gap:6px !important;width:100%;margin-bottom:22px;background:var(--grad-primary);color:#fff;border:none;border-radius:10px;padding:14px;font-weight:800;font-size:14px;cursor:pointer;font-family:'Nunito Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
+  .admin-toggle{width:100%;margin-bottom:22px;background:var(--grad-primary);color:#fff;border:none;border-radius:10px;padding:14px;font-weight:800;font-size:14px;cursor:pointer;font-family:'Nunito Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
 
   #adminView{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:22px}
   .admin-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}
@@ -341,6 +341,8 @@ function loadCharts_(){
     .wrap{max-width:100%;padding:0}
     #adminView{border:none;box-shadow:none;padding:0}
   }
+  #obekt,#finansi,#arhiv,#pomosht,#kvorum{scroll-margin-top:72px} /* менюто да не закрива заглавието */
+  @media (max-width:380px){ .portal-nav{margin:0 -14px 18px;padding:12px 14px 10px} } /* като .wrap — иначе страницата излиза с 4 px */
 </style>
 </head>
 <body>
@@ -351,7 +353,7 @@ function loadCharts_(){
   </div>
 
   <div id="installBanner" class="install-banner hidden">
-    <span id="installText">📲 Инсталирай портала на началния екран за по-бърз достъп</span>
+    <span id="installText">📲 Добави портала на началния екран</span>
     <div style="display:flex;gap:8px">
       <button id="installBtn" class="install-btn hidden" onclick="doInstall()">Инсталирай</button>
       <button class="install-dismiss" onclick="dismissInstall()">✕</button>
@@ -359,7 +361,7 @@ function loadCharts_(){
   </div>
 
   <div id="gate" class="gate">
-    <p>Въведи персоналния си код за достъп, за да видиш салдото и таксата на своя обект.</p>
+    <p>Въведи кода си за достъп.</p>
     <div class="code-row">
       <input id="code" maxlength="6" placeholder="КОД" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text">
       <button id="enter" onclick="checkCode()">Влез</button>
@@ -368,7 +370,7 @@ function loadCharts_(){
   </div>
 
   <div id="result" class="hidden"></div>
-  <div class="foot">Данните не са в реално време — обновяват се периодично. Дължимата сума е начислените по тарифата такси минус нанесените плащания, така че скорошен превод може все още да не личи тук.</div>
+  <div class="foot">Данните се обновяват веднъж месечно, до 10-о число.</div>
 </div>
 
 <script>
@@ -404,7 +406,6 @@ var SHOW_PHONES = false;
 // Админ списък по тримесечия: обектите, платени напред ("✓ платено до …"), са ВРЕМЕННО скрити от графиката, докато се проверят
 // (някои дати изглеждат нереални, напр. до Мар '29). Броят им се показва под графиката; Excel-ът ги съдържа. За показване: true.
 var SHOW_COVERED_IN_LIST = false;
-var SHOW_TOTAL_SHARE = false;  // „общо идеални части в Сутерен“ под кворума (скрито: сборът е 99.95% заради закръгляне)
 var SHOW_COVERED_NOTE = false; // бележка „Платили напред (N) са скрити“ под графиката
 
 function fmt(n){ return (Number(n)||0).toLocaleString('bg-BG',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' €'; }
@@ -534,10 +535,10 @@ function toggleAdmin(){
   var opening = el.classList.contains('hidden');
   el.classList.toggle('hidden');
   var hint = document.getElementById('adminToggleHint'), tbtn = document.getElementById('adminToggleBtn');
-  if (hint) hint.textContent = opening ? 'Натисни, за да скриеш ▴' : 'Натисни, за да отвориш ▾';
+  if (hint) hint.textContent = opening ? '▴' : '▾';
   if (tbtn) tbtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
   if (opening) {
-    document.getElementById('printDate').textContent = 'Актуално към ' + new Date().toLocaleDateString('bg-BG', {day:'2-digit', month:'long', year:'numeric'});
+    document.getElementById('printDate').textContent = (window.__lastData && window.__lastData.dataAsOf) ? 'Данни към ' + window.__lastData.dataAsOf : '';
     var box = document.getElementById('allDebtorsBox');
     if (box && !window.Chart) box.innerHTML = '<div class="chart-note" style="padding:30px 0">Зареждане на графиката…</div>';
     loadCharts_().then(function(){ drawAdminChart(window.__lastData); })
@@ -875,11 +876,11 @@ function recomputeQuorum(checkbox){
   if (!pctEl || !statusEl || !fillEl) return;
   pctEl.textContent = sum.toFixed(2) + '%';
   fillEl.style.width = Math.min(100, sum) + '%';
-  if (sum >= 67) {
-    statusEl.className = 'quorum-status ok'; statusEl.textContent = '✅ Кворум постигнат (≥67%)';
+  if (sum >= 51) {
+    statusEl.className = 'quorum-status ok'; statusEl.textContent = '✅ Има кворум';
     fillEl.style.background = 'var(--green)';
-  } else if (sum >= 33) {
-    statusEl.className = 'quorum-status warn'; statusEl.textContent = '⚠️ Само 33% — валидно само при процедурно отлагане';
+  } else if (sum >= 26) {
+    statusEl.className = 'quorum-status warn'; statusEl.textContent = '⚠️ Само след отлагане с 1 час';
     fillEl.style.background = 'var(--amber)';
   } else {
     statusEl.className = 'quorum-status bad'; statusEl.textContent = '❌ Няма кворум';
@@ -887,9 +888,7 @@ function recomputeQuorum(checkbox){
   }
   var countEl = document.getElementById('quorumCount');
   if (countEl) {
-    var totalShare = window.__lastData && window.__lastData.totalIdealShare;
-    countEl.textContent = checkedCount + ' от ' + boxes.length + ' обекта отметнати'
-      + (totalShare ? ' · общо идеални части в Сутерен: ' + Number(totalShare).toFixed(2) + '%' : '');
+    countEl.textContent = checkedCount + ' от ' + boxes.length + ' отметнати';
   }
 }
 function resetQuorum(){
@@ -926,7 +925,8 @@ function monthlyReportHtml_(rep, idx){
   var mp = String(m.key).split('-'), my = Number(mp[0]), mm = Number(mp[1]);
   function mrDate_(x){ return ('0' + x.getDate()).slice(-2) + '.' + ('0' + (x.getMonth() + 1)).slice(-2) + '.' + x.getFullYear(); }
   var openLabel = 'Касова наличност от предходния период (към ' + mrDate_(new Date(my, mm - 1, 0)) + ')';
-  var endLabel = m.partial ? 'Касова наличност към днес (' + mrDate_(new Date()) + ')' : 'Касова наличност към ' + mrDate_(new Date(my, mm, 0));
+  // rep.asOf — данните са до публикуваната дата ("Публикувано до"), не до днес.
+  var endLabel = m.partial ? (rep.asOf ? 'Касова наличност към ' + rep.asOf : 'Касова наличност към днес (' + mrDate_(new Date()) + ')') : 'Касова наличност към ' + mrDate_(new Date(my, mm, 0));
   var h = '<div class="mr-block"><div class="mr-h">' + escapeHtml(openLabel) + '</div>'
     + mrRow_('Поддръжка на ЕС (ФУП)', m.open.fup) + mrRow_('Ремонт и обновяване (ФРО)', m.open.fro) + mrRow_('Общо', m.open.fup + m.open.fro, 'tot') + '</div>';
   h += '<div class="mr-block"><div class="mr-h">Приходи на етажната собственост</div>'
@@ -949,7 +949,9 @@ function mrStep(dir){
   var i = Math.max(0, Math.min(rep.months.length - 1, (window.__mrIdx || 0) + dir));
   window.__mrIdx = i;
   var m = rep.months[i];
-  document.getElementById('mrTitle').innerHTML = escapeHtml(monthNameLong_(m.key)) + (m.partial ? '<small>до днес — плащанията се нанасят до 10-о число на следващия месец</small>' : '');
+  document.getElementById('mrTitle').innerHTML = escapeHtml(monthNameLong_(m.key)) + (m.partial
+    ? (rep.asOf ? '<small>до ' + escapeHtml(rep.asOf) + '</small>' : '<small>до днес</small>')
+    : '');
   document.getElementById('mrBody').innerHTML = monthlyReportHtml_(rep, i);
   document.getElementById('mrPrev').disabled = i === 0;
   document.getElementById('mrNext').disabled = i === rep.months.length - 1;
@@ -957,11 +959,11 @@ function mrStep(dir){
 function monthlySectionHtml_(d){
   var rep = d.monthlyReport;
   if (!rep || !rep.months || !rep.months.length) return '';
-  return '<div class="section"><div class="section-label">Отчет</div><div class="section-title">Месечен отчет</div>'
+  return '<div class="section"><div class="section-title">Месечен отчет</div>'
     + '<div class="mr-nav"><button id="mrPrev" onclick="mrStep(-1)" aria-label="Предишен месец">‹</button><div class="mr-month" id="mrTitle"></div>'
     + '<button id="mrNext" onclick="mrStep(1)" aria-label="Следващ месец">›</button></div>'
     + '<div class="mr-card" id="mrBody"></div>'
-    + '<div class="mr-note">Отчетът е от ' + escapeHtml(monthNameLong_(rep.fromKey)) + ' — оттогава плащанията и разходите се нанасят с реалните им дати. Наличността „към днес“ (текущият месец) е същата като „Каса“ в „Бюджет на Сутерен“; за завършен месец — към последния му ден.</div></div>';
+    + '</div>';
 }
 // По подразбиране: последният завършен месец (ако текущият е единственият — него).
 function mrInit_(d){
@@ -1005,7 +1007,9 @@ function render(d){
   var showBreakdown = (bbInc.fro || bbInc.tup || bbInc.rent || bbExp.fro || bbExp.tup);
   // (22.11.2026) Период на сумите: от първия месец с данни до днес (иначе "Приходи 9660 €" се чете като "тази година").
   var trendStart = (d.budgetTrend && d.budgetTrend.length) ? d.budgetTrend[0].month : null;
-  var budgetGridHtml = (trendStart ? '<div style="font-size:12px;color:var(--muted);margin-top:-8px;margin-bottom:12px">Общо от ' + escapeHtml(monthNameLong_(trendStart)) + ' до днес.</div>' : '')
+  // С "Публикувано до" сумите са до публикуваната дата (d.monthlyReport.asOf = d.dataAsOf), не до днес.
+  var budgetUpTo = (d.monthlyReport && d.monthlyReport.asOf) ? escapeHtml(d.monthlyReport.asOf) : 'днес';
+  var budgetGridHtml = (trendStart ? '<div style="font-size:12px;color:var(--muted);margin-top:-8px;margin-bottom:12px">' + escapeHtml(monthNameLong_(trendStart)) + ' – ' + budgetUpTo + '</div>' : '')
     + '<div class="budget-grid">'
     + '<div class="budget-card"><div class="b-label">Приходи</div><div class="b-val inc">' + fmt(totals.income) + '</div>' + (showBreakdown ? breakdownLines_(bbInc.fro, bbInc.tup, bbInc.rent, true) : '') + '</div>'
     + '<div class="budget-card"><div class="b-label">Разходи</div><div class="b-val exp">' + fmt(totals.expense) + '</div>' + (showBreakdown ? breakdownLines_(bbExp.fro, bbExp.tup) : '') + '</div>'
@@ -1040,7 +1044,7 @@ function render(d){
     dueCardHtml = '<div class="budget-card budget-due">'
       + '<div class="b-label">Дължимо</div><div class="b-val due">' + fmt(to.amount) + '</div>'
       + twoLines_('ФРО', fmt(to.fro || 0), 'ФУП', fmt(to.fup || 0))
-      + '<div class="b-note">' + escapeHtml('до края на ' + monthNameLong_(to.curEndKey)) + '</div>'
+      + '<div class="b-note">' + escapeHtml('до ' + monthNameLong_(to.curEndKey)) + '</div>'
       + '</div>';
   }
   // Прогноза за следващата календарна година (22.11.2026, като Вход А/Б): водещото число е резултатът за ФУП (+ наем)
@@ -1058,7 +1062,7 @@ function render(d){
     fcCardHtml = '<div class="budget-card budget-fc" title="' + escapeHtml(fcTitle) + '">'
       + '<div class="b-label">Прогноза ' + escapeHtml(fc.year) + '</div>'
       + '<div class="b-val ' + (fc.result.fup >= -0.005 ? 'inc' : 'exp') + '">' + sgn(fc.result.fup) + '</div>'
-      + '<div class="b-note">' + escapeHtml(fupLabel) + ' — текущи разходи</div>'
+      + '<div class="b-note">' + escapeHtml(fupLabel) + '</div>'
       + '<div class="b-breakdown"><span>ФРО: <b class="' + signCls(fc.result.fro) + '">' + sgn(fc.result.fro) + '</b></span></div>'
       + '</div>';
   }
@@ -1077,8 +1081,18 @@ function render(d){
         + '<div style="margin-top:4px">' + d.dataIssues.map(function(t){ return '• ' + escapeHtml(t); }).join('<br>') + '</div>');
     }
     admNotes.forEach(function(t){
-      budgetHtml += '<div class="admin-note">⚠️ ' + t + ' <span style="opacity:.75">(виждат само Касиер/Домоуправител)</span></div>';
+      budgetHtml += '<div class="admin-note">⚠️ ' + t + '</div>';
     });
+    // "Публикувано до" (d.publish от code.js, виж publishCutoff_): докъде собствениците виждат данните и какво е нанесено
+    // с по-късна дата. Бекендът връща d.publish САМО на Касиер и само ако в ПЛАЩАНИЯ има надпис "Публикувано до".
+    if (d.publish) {
+      var pb = d.publish, waits = [];
+      if (pb.payments) waits.push('<b>' + pb.payments + ' ' + (pb.payments === 1 ? 'плащане' : 'плащания') + ' (' + fmt(pb.paymentsEur) + ')</b>');
+      if (pb.writeOffs) waits.push('<b>' + pb.writeOffs + ' ' + (pb.writeOffs === 1 ? 'опрощаване' : 'опрощавания') + '</b>');
+      if (pb.budget) waits.push('<b>' + pb.budget + ' ' + (pb.budget === 1 ? 'ред' : 'реда') + ' в БЮДЖЕТ (' + fmt(pb.budgetEur) + ')</b>');
+      budgetHtml += '<div class="admin-note">🕓 <b>Публикувано до ' + escapeHtml(pb.date) + '</b>' + (pb.auto ? ' (автоматично)' : '')
+        + (waits.length ? ' · чакат ' + waits.join(', ') : ' · нищо не чака') + '</div>';
+    }
   }
 
   var yearly = yearlyFromTrend(d.budgetTrend);
@@ -1168,7 +1182,6 @@ function render(d){
     + '<div class="stat-chip' + (s.debtorsCount > 0 ? ' warn' : '') + '">'
       + '<div class="stat-num">' + (s.debtorsCount||0) + ' <span style="font-size:13px;color:var(--muted);font-weight:500">от ' + (s.totalUnits||0) + '</span></div>'
       + '<div class="stat-label">обекти със задължение</div>'
-      + '<div class="stat-info">Общо за Сутерен, не само твоят обект.</div>'
       + '</div>'
     + '</div>';
 
@@ -1176,13 +1189,13 @@ function render(d){
   if (d.isAdmin && d.cashRunway) {
     if (d.cashRunway.negative) {
       // (22.11.2026) Каса вече на минус — вместо отрицателен брой месеци ("~-0,4 месеца").
-      runwayHtml = '<div class="runway-box danger"><span class="dot"></span><span>Касата на Сутерен е на минус (<strong>' + fmt(d.cashRunway.balance) + '</strong>) — разходите надвишават постъпленията. Само за твоя/касиерска информация — не се показва на собствениците.</span></div>';
+      runwayHtml = '<div class="runway-box danger"><span class="dot"></span><span>Касата е на минус: <strong>' + fmt(d.cashRunway.balance) + '</strong></span></div>';
     } else if (d.cashRunway.stable) {
-      runwayHtml = '<div class="runway-box ok"><span class="dot"></span><span>Финансите на Сутерен са стабилни при текущия темп на разходи (последни 3 месеца).</span></div>';
+      runwayHtml = '';
     } else {
       var rd = new Date(d.cashRunway.date);
       var rdText = rd.toLocaleDateString('bg-BG', {month:'long', year:'numeric'});
-      runwayHtml = '<div class="runway-box danger"><span class="dot"></span><span>При текущия темп на разходи и просрочия, касата на Сутерен ще се изпразни до <strong>' + rdText + '</strong> (~' + d.cashRunway.months + ' месеца). Само за твоя/касиерска информация — не се показва на собствениците.</span></div>';
+      runwayHtml = '<div class="runway-box danger"><span class="dot"></span><span>Касата стига до <strong>' + rdText + '</strong> (~' + d.cashRunway.months + ' мес.)</span></div>';
     }
   }
 
@@ -1212,24 +1225,23 @@ function render(d){
     + '<input type="text" value="' + escapeHtml(d.unit || '') + '" readonly title="Обект (от твоя код за достъп)">'
     + '<select id="signalCategory"><option value="Авария">Авария</option><option value="Осветление">Осветление</option><option value="Врата/Бариера">Врата/Бариера</option><option value="Чистота">Чистота</option><option value="Друго">Друго</option></select>'
     + '</div>'
-    + '<textarea id="signalText" placeholder="Опиши накратко проблема (напр. счупена лампа до Г45)"></textarea>'
+    + '<textarea id="signalText" placeholder="Опиши проблема"></textarea>'
     + '<button class="signal-submit" onclick="submitSignal()">Изпрати сигнал</button>'
     + '<div class="signal-msg" id="signalMsg"></div>'
-    + '<div class="signal-form-note">Сигналът отива при касиера/домоуправителя на Сутерен и получава статус тук.</div>'
     + '</div>';
 
   // (22.11.2026) "Данни към" — обща дата за всички (d.dataAsOf: най-късният запис в ПЛАЩАНИЯ/БЮДЖЕТ). Заменя личното
   // "Обновено <дата на последното плащане>", което изглеждаше като остарели данни. Резервно (стар бекенд): последно плащане.
   var asOfBadgeHtml = '';
-  if (d.dataAsOf) asOfBadgeHtml = '<div class="updated-badge" title="Последният нанесен запис в таблицата"><span class="dot"></span>Данни към ' + escapeHtml(d.dataAsOf) + '</div>';
+  if (d.dataAsOf) asOfBadgeHtml = '<div class="updated-badge" title="Плащанията и разходите в портала са до тази дата"><span class="dot"></span>Данни към ' + escapeHtml(d.dataAsOf) + '</div>';
   else if (d.lastUpdated) asOfBadgeHtml = '<div class="updated-badge"><span class="dot"></span>Обновено ' + escapeHtml(formatDateShort(d.lastUpdated)) + '</div>';
   // "Платено до" — последен напълно покрит месец (или ръчното от ДОСТЪП N); зелено = до текущия месец или напред, кехлибарено = назад.
   var paidBadgeHtml = '';
   if (d.paidThrough) {
-    var nowPD = new Date(), nowPK = nowPD.getFullYear() + '-' + String(nowPD.getMonth() + 1).padStart(2, '0');
+    var nowPD = new Date(), nowPK = d.dueMonth || (nowPD.getFullYear() + '-' + String(nowPD.getMonth() + 1).padStart(2, '0')); // dueMonth: виж debtAsOf_ в code.js
     paidBadgeHtml = '<div class="paid-badge' + (d.paidThrough < nowPK ? ' behind' : '') + '" title="Последен напълно покрит месец">Платено до ' + escapeHtml(monthNameLong_(d.paidThrough)) + '</div>';
   }
-  var updatedBadgeHtml = (asOfBadgeHtml || paidBadgeHtml) ? '<div class="badges">' + asOfBadgeHtml + paidBadgeHtml + '</div>' : '<span></span>';
+  var updatedBadgeHtml = (asOfBadgeHtml || paidBadgeHtml) ? '<div class="badges">' + asOfBadgeHtml + paidBadgeHtml + '</div>' : '';
 
   // "Как да платя" (25.11.2026, по молба на Евелина): показва се ВИНАГИ за обект — и когато всичко е платено (иначе
   // платилият напред нямаше откъде да види IBAN-а). "Сума" — само ако има какво да се плаща. Основанието е само номерът
@@ -1252,8 +1264,6 @@ function render(d){
       + '<div class="pay-copied" id="payHolderCopied">✅ Титулярът е копиран</div>'
       + '<div class="pay-copied" id="payCopied">✅ IBAN копиран</div>'
       + '<div class="pay-copied" id="payRefCopied">✅ Основанието е копирано</div>'
-      + '<div class="pay-note">' + (hasPayAmt ? '' : 'В момента нямаш сума за плащане — данните са за следващото плащане. ')
-      + 'В основанието пиши само номера на обекта, за да се разпознае плащането.</div>'
       + '</div>';
   }
 
@@ -1273,19 +1283,19 @@ function render(d){
         + '</label>';
     }).join('');
     var missingHtml = totalShareNum < 0.01
-      ? '<div class="quorum-missing">Дяловете идеални части още не са въведени (колона L „% ид.ч." в ДОСТЪП). Отметките работят, но сумата ще е 0% до попълването им.</div>'
+      ? '<div class="quorum-missing">Липсват идеалните части (ДОСТЪП, колона L).</div>'
       : '';
     quorumHtml = '<div id="kvorum">'
-      + '<div class="section"><div class="section-label">' + (d.isAdmin ? 'Само за ' + escapeHtml(d.role) : 'Общо събрание') + '</div><div class="section-title">Кворум на събранието</div>'
+      + '<div class="section"><div class="section-title">Кворум на събранието</div>'
       + missingHtml
       + '<div class="quorum-summary">'
         + '<div class="quorum-pct" id="quorumPct">0.00%</div>'
         + '<div class="quorum-status bad" id="quorumStatus">❌ Няма кворум</div>'
         + '<div class="quorum-bar-track"><div class="quorum-bar-fill" id="quorumBarFill" style="width:0%"></div>'
-          + '<div class="quorum-bar-marker" style="left:33%" data-label="33%"></div>'
-          + '<div class="quorum-bar-marker" style="left:67%" data-label="67%"></div></div>'
-        + '<div class="quorum-note"><strong style="color:var(--text)">67%</strong> — редовен кворум по чл. 15, ал. 1 ЗУЕС. <strong style="color:var(--text)">33%</strong> важи само ако събранието вече е процедурно отложено с 1 час по чл. 15, ал. 2. Отметка на един обект отмята автоматично и другите обекти на същия собственик (по име); при различно изписано име се отмята ръчно.</div>'
-        + '<div class="quorum-count" id="quorumCount">0 от ' + d.quorumRoster.length + ' обекта отметнати' + (SHOW_TOTAL_SHARE && totalShareNum ? ' · общо идеални части в Сутерен: ' + totalShareNum.toFixed(2) + '%' : '') + '</div>'
+          + '<div class="quorum-bar-marker" style="left:26%" data-label="26%"></div>'
+          + '<div class="quorum-bar-marker" style="left:51%" data-label="51%"></div></div>'
+        + '<div class="quorum-note" style="text-align:center">51% — кворум · 26% — след отлагане с 1 час</div>'
+        + '<div class="quorum-count" id="quorumCount">0 от ' + d.quorumRoster.length + ' отметнати</div>'
         + '</div>'
       + '<div class="chart-card"><div class="quorum-list" id="quorumList">' + quorumRowsHtml + '</div>'
         + '<div class="quorum-actions"><button class="export-btn" onclick="resetQuorum()">↺ Нулирай всички</button></div>'
@@ -1297,7 +1307,7 @@ function render(d){
   document.getElementById('result').innerHTML = buildPortalNavHtml_(d.isAdmin, !!quorumHtml)
     + '<div id="obekt">'
     + '<div class="unit-card">'
-      + '<div class="eyebrow-row"><div class="eyebrow">Твоят обект</div>' + updatedBadgeHtml + '</div>'
+      + (updatedBadgeHtml ? '<div class="eyebrow-row">' + updatedBadgeHtml + '</div>' : '')
       + '<h2>' + escapeHtml(d.unit) + '</h2>'
       + (String(d.unitType || '').split(';')[0].split('+').length > 2 ? '' : '<div class="type-badge">' + escapeHtml(d.unitType || '') + '</div>') // при повече от 2 обекта типът не се показва (26.10.2026)
       + '<div class="due"><div class="due-left"><div class="due-label">' + escapeHtml(dueLabel) + '</div>'
@@ -1309,10 +1319,10 @@ function render(d){
     + runwayHtml
     + ((SHOW_QUARTER_VIEW_ALL || d.isAdmin) ? '<button class="admin-toggle" id="adminToggleBtn" onclick="toggleAdmin()" aria-expanded="false">'
         + '<span>📊 Задължения — всички обекти</span>'
-        + '<span class="toggle-hint" id="adminToggleHint">Натисни, за да отвориш ▾</span></button>' : '')
+        + '<span class="toggle-hint" id="adminToggleHint">▾</span></button>' : '')
     + '<div id="adminView" class="hidden"><div id="printSection">'
       + '<div class="print-date" id="printDate"></div>'
-      + '<div class="admin-header"><h3>Задължения — Сутерен, Grand Azurro</h3>'
+      + '<div class="admin-header"><h3>Задължения</h3>'
       + '<div style="display:flex;gap:8px">' + (d.isAdmin ? '<button class="print-btn" id="dlExcelBtn" onclick="downloadDebtorsExcel()">⬇️ Свали Excel</button>' : '') + '<button class="admin-close" onclick="toggleAdmin()">Затвори</button></div></div>'
       + '<div class="chart-box" id="allDebtorsBox"><canvas id="allDebtorsChart"></canvas></div>'
       + '<div class="chart-note" id="coveredNote" style="font-size:11.5px;margin-top:10px;text-align:left"></div>'
@@ -1320,27 +1330,27 @@ function render(d){
       + '</div></div>'
     + '</div>'
     + '<div id="finansi">'
-    + '<div class="section"><div class="section-label">Прозрачност</div><div class="section-title">Топ длъжници</div>'
+    + '<div class="section"><div class="section-title">Топ длъжници</div>'
       + '<div class="chart-card" id="debtorsCard"></div></div>'
     // (04.12.2026, Мишо) Ред: Месечен отчет → Бюджет → Годишен отчет. Месечният отчет замества „Разходи по отчети“.
     // Месечният отчет — само за админ, докато MONTHLY_REPORT_FOR_ALL = false; при стар бекенд (без monthlyReport) — както досега.
     + (d.monthlyReport ? ((MONTHLY_REPORT_FOR_ALL || d.isAdmin) ? monthlySectionHtml_(d) : '')
-       : '<div class="section"><div class="section-label">Дневник</div><div class="section-title">Разходи по отчети</div><div class="report-list">' + journalHtml + '</div></div>')
-    + '<div class="section"><div class="section-label">Финанси</div><div class="section-title">Бюджет на Сутерен</div>' + budgetHtml
+       : '<div class="section"><div class="section-title">Разходи по отчети</div><div class="report-list">' + journalHtml + '</div></div>')
+    + '<div class="section"><div class="section-title">Бюджет на Сутерен</div>' + budgetHtml
       + ((SHOW_MONTHLY_CHART || SHOW_CASH_CHART || fullView) ? '<div class="section-title" style="margin-top:26px">Приходи и разходи по месеци</div>'
       + '<div style="font-size:12px;color:var(--muted);margin-top:-8px;margin-bottom:12px">Последните 12 месеца. Линията показва наличността в касата.</div>'
       + '<div class="chart-card"><div class="chart-box"><canvas id="trendChart"></canvas></div></div>' : '')
     + '</div>'
-    + ((SHOW_YEARLY || fullView) ? '<div class="section"><div class="section-label">Отчетност</div><div class="section-title">Годишен отчет</div>' + yearlyHtml + '</div>' : '')
+    + ((SHOW_YEARLY || fullView) ? '<div class="section"><div class="section-title">Годишен отчет</div>' + yearlyHtml + '</div>' : '')
     + '</div>'
     + (SHOW_PROTOCOLS ? (
         '<div id="arhiv">'
-        + '<div class="section"><div class="section-label">Решения</div><div class="section-title">Решения на общите събрания</div>' + protocolsHtml + '</div>'
+        + '<div class="section"><div class="section-title">Решения на общите събрания</div>' + protocolsHtml + '</div>'
         + '</div>'
       ) : '')
     + '<div id="pomosht">'
-    + (SHOW_PHONES ? '<div class="section"><div class="section-label">Помощ</div><div class="section-title">Важни телефони</div><div class="contact-card">' + contactsHtml + '</div></div>' : '')
-    + (SHOW_SIGNALS ? ('<div class="section"><div class="section-label">Поддръжка</div><div class="section-title">Сигнали за повреди</div>'
+    + (SHOW_PHONES ? '<div class="section"><div class="section-title">Важни телефони</div><div class="contact-card">' + contactsHtml + '</div></div>' : '')
+    + (SHOW_SIGNALS ? ('<div class="section"><div class="section-title">Сигнали за повреди</div>'
       + '<div class="signal-card">' + signalsListWrapHtml + signalFormHtml + '</div></div>') : '')
     + '</div>'
     + quorumHtml
@@ -1367,9 +1377,7 @@ function drawCharts(d){
         + '<div class="debtor-bar-track"><div class="debtor-bar-fill" style="width:' + pct + '%;background:' + color + '"></div></div>'
         + '<div class="debtor-bar-sum">' + fmt(debtAmt_(x)) + '</div>'
         + '</div>';
-    }).join('') + '</div>'
-      + (d.debtorsChart[0] && d.debtorsChart[0].quarter != null && d.quarterPeriods && d.quarterPeriods.current
-          ? '<div class="debtor-bar-footnote">' + escapeHtml('Сума до края на ' + monthNameLong_(d.quarterPeriods.current.endKey)) + '</div>' : '');
+    }).join('') + '</div>';
     debtorsCard.innerHTML = barsHtml;
   } else {
     debtorsCard.innerHTML = '<div class="chart-note">Няма обекти със задължения. 🎉</div>';
@@ -1476,7 +1484,7 @@ function showInstallBanner(iosMode){
     text.textContent = '📲 На iPhone: натисни Сподели, после "Добави към начален екран"';
     btn.classList.add('hidden');
   } else {
-    text.textContent = '📲 Инсталирай портала на началния екран за по-бърз достъп';
+    text.textContent = '📲 Добави портала на началния екран';
     btn.classList.remove('hidden');
   }
   banner.classList.remove('hidden');
